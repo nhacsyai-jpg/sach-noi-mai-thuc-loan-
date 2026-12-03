@@ -142,17 +142,59 @@
   #gateMsg{min-height:20px;color:#ffb4a2;font-weight:700}
   @media (max-width:640px){
     h1{font-size:16px}
-    .book{aspect-ratio:11/9}
+    /* Dien thoai doc (3/12): sach cao hon de mat trang doc duoc nhieu chu
+       hon. Rong = min(97vw, chieu cao kha dung * 11/16) de sach + tieu de
+       + nut dieu huong luon vua khung doc, khong can cuon trang. Dung svh
+       (on dinh khi thanh cong cu trinh duyet an/hien) thay vi vh. */
+    .book{width:min(97vw,calc((100vh - 270px)*11/16));aspect-ratio:11/16}
+    .book{width:min(97vw,calc((100svh - 270px)*11/16))}
+    .book.cover-view{width:min(733px,97vw,calc((100svh - 220px)*2/3))}
     .pbody{padding:10px 12px}
     .pbody h2{font-size:21px}
     .para{font-size:13.5px;text-align:left}
     .cols{flex-direction:column;gap:0}
     .cols .col.en{border-left:none;padding-left:0;border-top:1px solid #d8c9a3;padding-top:10px;margin-top:10px}
+    /* Goi y cuon xuong doc tieng Anh (chi mobile, CSS-only, khong them HTML) */
+    .cols .col.vi::after{content:"▼ Cuộn xuống để đọc tiếng Anh";display:block;margin-top:10px;padding-top:8px;border-top:1px dashed #c6a05a;text-align:center;font-size:12px;font-weight:700;color:#1d5c46}
     .verse-line{font-size:14px}
     .verse-line.l8{padding-left:14px}
     .ctl{font-size:12px;padding:7px 10px}
+    /* Thanh dieu khien len DAU mat trang (3/12): tranh vung cong mep o
+       goc duoi (khong bi nut lat trang che nut bam), dinh o dau khi cuon.
+       Dung order de chuyen len dau chi tren mobile; DOM goc (desktop)
+       khong doi. .pbody thanh flex column nen can flex:none de cac
+       khoi con khong bi ep nho khi cuon. */
+    .pbody{display:flex;flex-direction:column}
+    .pbody>*{flex:none}
+    .controls{order:-1;position:sticky;top:0;z-index:5;background:#f8f2e2;border-bottom:2px solid #c6a05a;box-shadow:0 4px 12px rgba(0,0,0,.14);margin:-10px -12px 10px;padding:8px 10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .controls::-webkit-scrollbar{display:none}
+    .controls .ctl,.controls .speed{flex:none}
+    .controls .vol{flex:none;width:70px}
+    .curl{width:60px;height:60px}
     .base-left .inner{font-size:16px}
     .mvboxes{flex-direction:column}
+  }
+  /* Dien thoai ngang / man hinh thap (3/12): an bot tieu de phu, ep sach
+     vua chieu cao khung de khong can cuon trang; thanh dieu khien van
+     dinh day mat trang nhu ban doc. Xoay doc<->ngang chi doi CSS (vw/
+     svh/media query), khong goi lai flipTo, khong dung doc, khong mat
+     trang thai — khong can lang nghe resize/orientationchange. */
+  @media (max-height:500px) and (max-width:1000px){
+    h1{font-size:15px;margin:2px 0}
+    .sub{display:none}
+    .demo-tag{display:none}
+    body{padding:8px 8px 16px}
+    .book{width:min(97vw,calc((100vh - 130px)*11/8));aspect-ratio:11/8}
+    .book{width:min(97vw,calc((100svh - 130px)*11/8))}
+    .nav{margin-top:8px}
+    .nav button{padding:8px 14px;font-size:13px}
+    .pbody{display:flex;flex-direction:column}
+    .pbody>*{flex:none}
+    .controls{order:-1;position:sticky;top:0;z-index:5;background:#f8f2e2;border-bottom:2px solid #c6a05a;box-shadow:0 4px 12px rgba(0,0,0,.14);margin:-16px -20px 10px;padding:8px 16px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .controls::-webkit-scrollbar{display:none}
+    .controls .ctl,.controls .speed{flex:none}
+    .controls .vol{flex:none;width:70px}
+    .curl{width:60px;height:60px}
   }
 </style>
 </head>
@@ -730,7 +772,7 @@
   <span id="pageLabel">Trải 1 / 21 · Bìa</span>
   <button id="nextBtn">Trải sau →</button>
 </div>
-<div class="demo-tag">Kiểu trải đôi: trái tranh, phải chữ — như sách tranh thật · Chạm vào câu để nghe câu đó · Chạm từ có gạch chấm để nghe phát âm · Xem tốt nhất trên máy tính, màn hình ngang</div>
+<div class="demo-tag">Kiểu trải đôi: trái tranh, phải chữ — như sách tranh thật · Chạm vào câu để nghe câu đó · Chạm từ có gạch chấm để nghe phát âm · Xoay ngang hay dọc đều xem được</div>
 <audio id="music" loop preload="none"></audio>
 <script>
 // Mã kích hoạt sách — chuẩn nhà: HTML chỉ chứa HASH SHA-256 của mã,
@@ -982,9 +1024,11 @@ book.addEventListener("click", (e)=>{
     }
     const page = ctl.closest(".textpage");
     if (!page) return;
-    markPlaying(ctl);
     if (act==="auto"){ playItems(buildAutoQueue(page.dataset.page)); }
     else { playItems(buildPageQueue(page.dataset.page, act)); }
+    /* markPlaying SAU playItems (3/12): playItems goi stopAll() o dau,
+       goi truoc se bi xoa class .playing ngay lap tuc. */
+    markPlaying(ctl);
     return;
   }
   const ql = e.target.closest(".quiz-lang");
